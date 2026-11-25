@@ -9,7 +9,9 @@ import com.ampera.domain.RecursoNaoEncontradoException
 import com.ampera.dto.MedicaoRequest
 import com.ampera.dto.MedicaoResponse
 import com.ampera.infrastructure.persistence.AlertaRepository
+import com.ampera.infrastructure.persistence.ComodoRepository
 import com.ampera.infrastructure.persistence.Dispositivo
+import com.ampera.infrastructure.persistence.DispositivoRepository
 import com.ampera.infrastructure.persistence.Medicao
 import com.ampera.infrastructure.persistence.MedicaoRepository
 import com.ampera.infrastructure.persistence.TarifaRepository
@@ -20,12 +22,15 @@ import org.slf4j.LoggerFactory
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Service
 class MedicaoService(
     private val medicoes: MedicaoRepository,
+    private val dispositivos: DispositivoRepository,
+    private val comodos: ComodoRepository,
     private val tarifas: TarifaRepository,
     private val alertas: AlertaRepository,
     private val mapper: MedicaoMapper,
@@ -65,6 +70,17 @@ class MedicaoService(
         }
     }
 
+    suspend fun registrarDoMedidor(leitura: LeituraDoMedidor) = io {
+        transacao.escrever {
+            val dispositivo = dispositivos.findByCodigoMqtt(leitura.codigoMqtt) ?: provisionar(leitura.codigoMqtt)
+            if (dispositivo == null) {
+                log.warn("Medição de {} ignorada: nenhum cômodo para provisionar o dispositivo", leitura.codigoMqtt)
+            } else {
+                gravar(Medicao(instante = Instant.now()), dispositivo, leitura, OrigemMedicao.MQTT)
+            }
+        }
+    }
+
     suspend fun excluir(id: Long) = io {
         val usuarioId = sessao.id()
         transacao.escrever {
@@ -87,6 +103,11 @@ class MedicaoService(
 
     private fun MedicaoRequest.leitura(dispositivo: Dispositivo) =
         LeituraDoMedidor(dispositivo.codigoMqtt, tensao, corrente, potencia, energiaKwh)
+
+    private fun provisionar(codigo: String): Dispositivo? {
+        val comodo = comodos.findFirstByOrderByIdAsc() ?: return null
+        return dispositivos.save(Dispositivo(comodo = comodo, nome = "Medidor $codigo", codigoMqtt = codigo))
+    }
 
     private fun gravar(medicao: Medicao, dispositivo: Dispositivo, leitura: LeituraDoMedidor, origem: OrigemMedicao): Medicao {
         val anterior = medicoes.findTopByDispositivoIdOrderByInstanteDesc(dispositivo.id)

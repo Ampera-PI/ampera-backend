@@ -34,7 +34,7 @@ class MedicaoServiceTest {
     }
     private val pedido = MedicaoRequest(3, 127.0, 2.0, 254.0, 2.5, " leitura ", false)
     private val service = MedicaoService(
-        medicoes, tarifas, alertas, MedicaoMapper(),
+        medicoes, dispositivos, mock(ComodoRepository::class.java), tarifas, alertas, MedicaoMapper(),
         Donos(mock(ResidenciaRepository::class.java), mock(ComodoRepository::class.java), dispositivos),
         sessao, Transacao(tx),
     )

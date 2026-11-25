@@ -33,6 +33,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.6")
+    implementation("org.springframework.integration:spring-integration-mqtt")
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")
 
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")

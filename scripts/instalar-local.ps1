@@ -2,6 +2,10 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $pg = Join-Path $env:LOCALAPPDATA "ampera-postgres"
 
+if (-not (Test-Path "C:\Program Files\mosquitto\mosquitto.exe")) {
+    winget install --id EclipseFoundation.Mosquitto -e --silent --accept-source-agreements --accept-package-agreements
+}
+
 if (-not (Test-Path "$pg\pgsql\bin\pg_ctl.exe")) {
     New-Item -ItemType Directory -Force $pg | Out-Null
     $zip = Join-Path $env:TEMP "postgresql-16.zip"
@@ -21,4 +25,4 @@ if (-not (Test-Path "$pg\data\PG_VERSION")) {
     & "$pg\pgsql\bin\psql.exe" -h localhost -U ampera -d postgres -c "CREATE DATABASE ampera;"
 }
 
-Write-Host "Pronto. Use scripts\subir-local.ps1 para iniciar o banco."
+Write-Host "Pronto. Use scripts\subir-local.ps1 para iniciar banco e broker."

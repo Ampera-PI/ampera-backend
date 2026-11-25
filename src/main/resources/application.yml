@@ -24,3 +24,7 @@ ampera:
   jwt:
     secret: "ampera-dev-secret-key-32bytes-min!!"
     validade-ms: 86400000
+  mqtt:
+    url: tcp://localhost:1883
+    topico: ampera/+/medicao
+    client-id: ampera-backend

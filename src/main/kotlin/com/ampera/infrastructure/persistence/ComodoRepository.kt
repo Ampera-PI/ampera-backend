@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 
 interface ComodoRepository : JpaRepository<Comodo, Long> {
+    fun findFirstByOrderByIdAsc(): Comodo?
     fun findByResidenciaUsuarioId(usuarioId: Long): List<Comodo>
     fun findByResidenciaIdAndResidenciaUsuarioId(residenciaId: Long, usuarioId: Long): List<Comodo>
     @Query(
