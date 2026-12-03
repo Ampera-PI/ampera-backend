@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 
 interface AlertaRepository : JpaRepository<Alerta, Long> {
+    fun findByDispositivoId(dispositivoId: Long): List<Alerta>
     fun findByDispositivoIdAndAtivoTrue(dispositivoId: Long): List<Alerta>
     fun findByDispositivoComodoResidenciaUsuarioId(usuarioId: Long): List<Alerta>
     fun findByDispositivoIdAndDispositivoComodoResidenciaUsuarioId(dispositivoId: Long, usuarioId: Long): List<Alerta>

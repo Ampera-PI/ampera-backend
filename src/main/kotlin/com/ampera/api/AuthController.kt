@@ -26,7 +26,7 @@ class AuthController(
     suspend fun signin(@Valid @RequestBody pedido: SigninRequest): SigninResponse {
         val auth = autenticacao.authenticate(UsernamePasswordAuthenticationToken(pedido.email, pedido.senha))
         val principal = auth.principal as UsuarioPrincipal
-        return SigninResponse(jwt.gerar(principal.id, principal.username), usuarios.buscar(principal.id))
+        return SigninResponse(jwt.gerar(principal.id, principal.username), usuarios.perfil(principal.id))
     }
 
     @PostMapping("/signup")

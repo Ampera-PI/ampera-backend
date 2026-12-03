@@ -19,5 +19,6 @@ class AlertaMapper {
         e.limiar = r.limiar
         e.mensagem = r.mensagem.trim()
         e.ativo = r.ativo
+        if (!r.ativo) e.disparado = false
     }
 }

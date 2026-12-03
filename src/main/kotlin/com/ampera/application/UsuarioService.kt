@@ -20,13 +20,20 @@ class UsuarioService(
 ) {
     suspend fun listar(busca: String? = null): List<UsuarioResponse> = io {
         transacao.ler {
-            val lista = if (busca.isNullOrBlank()) usuarios.findAll() else usuarios.buscarPorNome(busca.trim())
-            lista.map { mapper.toResponse(it) }
+            val usuario = carregar(sessao.id())
+            val termo = busca?.trim().orEmpty()
+            if (termo.isNotEmpty() && !usuario.nome.contains(termo, ignoreCase = true)) emptyList()
+            else listOf(mapper.toResponse(usuario))
         }
     }
 
-    suspend fun buscar(id: Long): UsuarioResponse = io {
+    suspend fun perfil(id: Long): UsuarioResponse = io {
         transacao.ler { mapper.toResponse(carregar(id)) }
+    }
+
+    suspend fun buscar(id: Long): UsuarioResponse {
+        if (sessao.id() != id) throw AcessoNegadoException("Só é possível consultar o próprio usuário")
+        return perfil(id)
     }
 
     suspend fun criar(pedido: UsuarioRequest): UsuarioResponse = io {

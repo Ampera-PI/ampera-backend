@@ -34,7 +34,7 @@ class MedicaoServiceTest {
     }
     private val pedido = MedicaoRequest(3, 127.0, 2.0, 254.0, 2.5, " leitura ", false)
     private val service = MedicaoService(
-        medicoes, dispositivos, mock(ComodoRepository::class.java), tarifas, alertas, MedicaoMapper(),
+        medicoes, dispositivos, mock(ComodoRepository::class.java), tarifas, alertas, mock(AlertaService::class.java), MedicaoMapper(),
         Donos(mock(ResidenciaRepository::class.java), mock(ComodoRepository::class.java), dispositivos),
         sessao, Transacao(tx),
     )
@@ -66,7 +66,7 @@ class MedicaoServiceTest {
         assertEquals("leitura", resposta.observacao)
         assertFalse(resposta.validada)
         assertTrue(alto.disparado)
-        assertFalse(normal.disparado)
+        assertTrue(normal.disparado)
         verify(tx).commit(any())
     }
 

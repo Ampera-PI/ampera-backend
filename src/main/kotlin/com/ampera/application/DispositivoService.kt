@@ -1,6 +1,7 @@
 package com.ampera.application
 
 import com.ampera.domain.RegraDeNegocioException
+import com.ampera.application.AlertaService
 import com.ampera.dto.DispositivoRequest
 import com.ampera.dto.DispositivoResponse
 import com.ampera.infrastructure.persistence.DispositivoRepository
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service
 @Service
 class DispositivoService(
     private val dispositivos: DispositivoRepository,
+    private val alertas: AlertaService,
     private val mapper: DispositivoMapper,
     private val donos: Donos,
     private val sessao: SessaoAtual,
@@ -41,7 +43,9 @@ class DispositivoService(
                 throw RegraDeNegocioException("Código MQTT já usado")
             }
             val comodo = donos.comodo(pedido.comodoId, usuarioId)
-            mapper.toResponse(dispositivos.save(mapper.toEntity(pedido, comodo)))
+            val salvo = dispositivos.save(mapper.toEntity(pedido, comodo))
+            alertas.garantirPadrao(salvo)
+            mapper.toResponse(salvo)
         }
     }
 

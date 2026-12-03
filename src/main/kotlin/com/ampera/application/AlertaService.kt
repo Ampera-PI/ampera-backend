@@ -1,16 +1,21 @@
 package com.ampera.application
 
+import com.ampera.domain.Grandeza
 import com.ampera.domain.RecursoNaoEncontradoException
+import com.ampera.domain.RegraDeNegocioException
 import com.ampera.dto.AlertaRequest
 import com.ampera.dto.AlertaResponse
 import com.ampera.infrastructure.persistence.Alerta
 import com.ampera.infrastructure.persistence.AlertaRepository
+import com.ampera.infrastructure.persistence.Dispositivo
+import com.ampera.infrastructure.persistence.DispositivoRepository
 import com.ampera.mapper.AlertaMapper
 import org.springframework.stereotype.Service
 
 @Service
 class AlertaService(
     private val alertas: AlertaRepository,
+    private val dispositivos: DispositivoRepository,
     private val mapper: AlertaMapper,
     private val donos: Donos,
     private val sessao: SessaoAtual,
@@ -18,8 +23,9 @@ class AlertaService(
 ) {
     suspend fun listar(dispositivoId: Long?, busca: String? = null): List<AlertaResponse> = io {
         val usuarioId = sessao.id()
-        transacao.ler {
+        transacao.escrever {
             if (dispositivoId != null) donos.dispositivo(dispositivoId, usuarioId)
+            dispositivos.findByComodoResidenciaUsuarioId(usuarioId).forEach { garantirPadrao(it) }
             val lista = when {
                 !busca.isNullOrBlank() -> alertas.buscarPorMensagem(usuarioId, busca.trim())
                     .filter { dispositivoId == null || it.dispositivo.id == dispositivoId }
@@ -36,11 +42,19 @@ class AlertaService(
     }
 
     suspend fun criar(pedido: AlertaRequest): AlertaResponse = io {
-        val usuarioId = sessao.id()
-        transacao.escrever {
-            val dispositivo = donos.dispositivo(pedido.dispositivoId, usuarioId)
-            mapper.toResponse(alertas.save(mapper.toEntity(pedido, dispositivo)))
-        }
+        throw RegraDeNegocioException("O alerta é criado pelo sistema")
+    }
+
+    fun garantirPadrao(dispositivo: Dispositivo) {
+        if (alertas.findByDispositivoId(dispositivo.id).isNotEmpty()) return
+        alertas.save(
+            Alerta(
+                dispositivo = dispositivo,
+                grandeza = Grandeza.POTENCIA,
+                limiar = 100.0,
+                mensagem = "Potência acima de 100 W",
+            ),
+        )
     }
 
     suspend fun atualizar(id: Long, pedido: AlertaRequest): AlertaResponse = io {
@@ -48,6 +62,15 @@ class AlertaService(
         transacao.escrever {
             val alerta = carregar(id, usuarioId)
             mapper.atualizar(alerta, pedido, donos.dispositivo(pedido.dispositivoId, usuarioId))
+            mapper.toResponse(alerta)
+        }
+    }
+
+    suspend fun fechar(id: Long): AlertaResponse = io {
+        val usuarioId = sessao.id()
+        transacao.escrever {
+            val alerta = carregar(id, usuarioId)
+            alerta.disparado = false
             mapper.toResponse(alerta)
         }
     }

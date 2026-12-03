@@ -33,6 +33,9 @@ class AlertaController(private val servico: AlertaService) {
     @PutMapping("/{id}")
     suspend fun atualizar(@PathVariable id: Long, @Valid @RequestBody pedido: AlertaRequest) = servico.atualizar(id, pedido)
 
+    @PostMapping("/{id}/fechar")
+    suspend fun fechar(@PathVariable id: Long) = servico.fechar(id)
+
     @DeleteMapping("/{id}")
     suspend fun excluir(@PathVariable id: Long) = servico.excluir(id)
 }

@@ -33,6 +33,7 @@ class MedicaoService(
     private val comodos: ComodoRepository,
     private val tarifas: TarifaRepository,
     private val alertas: AlertaRepository,
+    private val regrasDeAlerta: AlertaService,
     private val mapper: MedicaoMapper,
     private val donos: Donos,
     private val sessao: SessaoAtual,
@@ -123,8 +124,15 @@ class MedicaoService(
         medicao.custo = calculadora.calcular(leitura.energiaKwh, tarifa?.valorKwh ?: BigDecimal.ONE)
         medicao.origem = origem
         val salva = medicoes.save(medicao)
+        regrasDeAlerta.garantirPadrao(dispositivo)
         alertas.findByDispositivoIdAndAtivoTrue(dispositivo.id).forEach { alerta ->
-            alerta.disparado = avaliador.disparou(alerta.grandeza, alerta.limiar, salva.tensao, salva.corrente, salva.potencia)
+            val estourou = avaliador.disparou(alerta.grandeza, alerta.limiar, salva.tensao, salva.corrente, salva.potencia)
+            val jaEstava = anterior != null && anterior.id != medicao.id &&
+                avaliador.disparou(alerta.grandeza, alerta.limiar, anterior.tensao, anterior.corrente, anterior.potencia)
+            if (estourou && !jaEstava) {
+                alerta.disparado = true
+                alertas.save(alerta)
+            }
         }
         return salva
     }
