@@ -122,6 +122,8 @@ class SecurityConfig {
             .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             .authorizeHttpRequests {
                 it.requestMatchers(
+                    "/login",
+                    "/register",
                     "/api/auth/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html",
